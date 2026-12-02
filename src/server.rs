@@ -1,7 +1,7 @@
 use crate::acme::CertEntry;
 use crate::auth;
 use crate::config::Config;
-use crate::util::{err, log, now_unix};
+use crate::util::{err, log, now_unix, warn};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
@@ -65,7 +65,7 @@ fn handle_connection(mut stream: TcpStream, config: &Config, certs: &SharedCerts
                 .map(|h| auth::verify_header(&config.server_key, h, now_unix() as i64))
                 .unwrap_or(false);
             if !authorized {
-                log("Rejected unauthenticated request for /v1/certs");
+                warn("Rejected unauthenticated request for /v1/certs");
                 let _ = write_response(&mut stream, 401, "text/plain", b"unauthorized\n");
                 return;
             }

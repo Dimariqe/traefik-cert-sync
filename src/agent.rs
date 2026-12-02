@@ -2,7 +2,7 @@ use crate::acme::CertEntry;
 use crate::auth;
 use crate::config::Config;
 use crate::http::read_response;
-use crate::util::{err, log};
+use crate::util::{debug, err};
 use std::io::Write;
 use std::net::TcpStream;
 use std::time::Duration;
@@ -55,7 +55,7 @@ pub fn run(config: Config, output_dir: &std::path::Path) -> ! {
     loop {
         match fetch(&config) {
             Ok(certificates) => {
-                log(&format!(
+                debug(&format!(
                     "Fetched {} certificate(s) from {}",
                     certificates.len(),
                     config.agent_server_address

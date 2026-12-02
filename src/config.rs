@@ -1,3 +1,4 @@
+use crate::util::{warn, LogLevel};
 use std::env;
 use std::path::PathBuf;
 
@@ -86,6 +87,20 @@ fn env_bool(key: &str) -> bool {
     )
 }
 
+/// Reads LOG_LEVEL (default `info`). Kept outside `Config::from_env` so the
+/// level is in effect before config parsing emits its own warnings.
+pub fn log_level_from_env() -> Result<LogLevel, String> {
+    match env_opt("LOG_LEVEL") {
+        Some(v) => LogLevel::parse(&v).ok_or_else(|| {
+            format!(
+                "LOG_LEVEL={} is not one of: none, error, warn, info, debug",
+                v
+            )
+        }),
+        None => Ok(LogLevel::Info),
+    }
+}
+
 /// Normalizes `host` or `host:port` into `host:port`, defaulting the port to
 /// SERVER_PORT's default. Bracketed IPv6 addresses are kept intact.
 pub fn normalize_address(addr: &str, default_port: u16) -> String {
@@ -151,10 +166,10 @@ impl Config {
             if v.ends_with(".pem") {
                 true
             } else {
-                eprintln!(
-                    "[warn] COMBINED_PEM={} does not end with .pem, omitting PEM combining step",
+                warn(&format!(
+                    "COMBINED_PEM={} does not end with .pem, omitting PEM combining step",
                     v
-                );
+                ));
                 false
             }
         });
@@ -166,7 +181,7 @@ impl Config {
                 std::fs::read_to_string(path.trim())
                     .map(|s| s.trim().to_string())
                     .map_err(|e| {
-                        eprintln!("[warn] cannot read PKCS12_PASSWORD_FILE={}: {}", path, e)
+                        warn(&format!("cannot read PKCS12_PASSWORD_FILE={}: {}", path, e))
                     })
                     .ok()
             }),
@@ -179,10 +194,10 @@ impl Config {
             (Some(u), Some(g)) => match (u.parse::<u32>(), g.parse::<u32>()) {
                 (Ok(u), Ok(g)) => (Some(u), Some(g)),
                 _ => {
-                    eprintln!(
-                        "[warn] OVERRIDE_UID={}/OVERRIDE_GID={} is not a valid integer pair, skipping ownership change",
+                    warn(&format!(
+                        "OVERRIDE_UID={}/OVERRIDE_GID={} is not a valid integer pair, skipping ownership change",
                         u, g
-                    );
+                    ));
                     (None, None)
                 }
             },

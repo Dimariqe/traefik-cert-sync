@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Seconds since the Unix epoch.
@@ -42,12 +43,64 @@ fn timestamp() -> String {
     format_iso8601(now_unix())
 }
 
-pub fn log(msg: &str) {
-    println!("[{}]: {}", timestamp(), msg);
+/// Log verbosity, set once at startup from LOG_LEVEL. A message is printed
+/// when its level is at or below the configured one; `None` silences all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogLevel {
+    None = 0,
+    Error = 1,
+    Warn = 2,
+    Info = 3,
+    Debug = 4,
 }
 
+impl LogLevel {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "none" | "off" => Some(Self::None),
+            "error" => Some(Self::Error),
+            "warn" | "warning" => Some(Self::Warn),
+            "info" => Some(Self::Info),
+            "debug" => Some(Self::Debug),
+            _ => None,
+        }
+    }
+}
+
+static LOG_LEVEL: AtomicU8 = AtomicU8::new(LogLevel::Info as u8);
+
+pub fn set_log_level(level: LogLevel) {
+    LOG_LEVEL.store(level as u8, Ordering::Relaxed);
+}
+
+fn enabled(level: LogLevel) -> bool {
+    level as u8 <= LOG_LEVEL.load(Ordering::Relaxed)
+}
+
+pub fn debug(msg: &str) {
+    if enabled(LogLevel::Debug) {
+        println!("[{}] DEBUG: {}", timestamp(), msg);
+    }
+}
+
+/// Info-level message.
+pub fn log(msg: &str) {
+    if enabled(LogLevel::Info) {
+        println!("[{}] INFO: {}", timestamp(), msg);
+    }
+}
+
+pub fn warn(msg: &str) {
+    if enabled(LogLevel::Warn) {
+        eprintln!("[{}] WARN: {}", timestamp(), msg);
+    }
+}
+
+/// Error-level message.
 pub fn err(msg: &str) {
-    eprintln!("[{}]: {}", timestamp(), msg);
+    if enabled(LogLevel::Error) {
+        eprintln!("[{}] ERROR: {}", timestamp(), msg);
+    }
 }
 
 #[cfg(test)]
@@ -59,5 +112,14 @@ mod tests {
         assert_eq!(format_iso8601(0), "1970-01-01T00:00:00Z");
         assert_eq!(format_iso8601(1_700_000_000), "2023-11-14T22:13:20Z");
         assert_eq!(format_iso8601(1_760_702_400), "2025-10-17T12:00:00Z");
+    }
+
+    #[test]
+    fn log_level_parsing() {
+        assert_eq!(LogLevel::parse("DEBUG"), Some(LogLevel::Debug));
+        assert_eq!(LogLevel::parse(" warning "), Some(LogLevel::Warn));
+        assert_eq!(LogLevel::parse("off"), Some(LogLevel::None));
+        assert_eq!(LogLevel::parse("none"), Some(LogLevel::None));
+        assert_eq!(LogLevel::parse("verbose"), None);
     }
 }

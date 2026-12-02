@@ -86,6 +86,7 @@ There are some environment variables if you want to customize various things ins
 | `AGENT_KEY`             | unset                | `<secret>`       | Shared secret to authenticate against the server — must match its `SERVER_KEY` (required in agent mode). |
 | `AGENT_POLL_INTERVAL`   | `30`                 | `<seconds>`      | How often the agent polls the server for certificate changes. |
 | `DOCKER_SOCKET`         | `/var/run/docker.sock` | `<filepath>`   | Docker Engine socket used for container/service restarts. |
+| `LOG_LEVEL`             | `info`               | `none`, `error`, `warn`, `info`, `debug` | Log verbosity: messages of the chosen level and more severe ones are printed; `none` (or `off`) disables logging. Fatal startup errors are always printed. |
 
 See below examples for usage.
 

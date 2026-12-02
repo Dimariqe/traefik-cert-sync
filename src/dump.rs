@@ -1,6 +1,6 @@
 use crate::acme::CertEntry;
 use crate::config::Config;
-use crate::util::{err, log};
+use crate::util::{debug, err, log, warn};
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
@@ -55,7 +55,7 @@ pub fn sync(certs: &[CertEntry], config: &Config, output_dir: &Path) -> bool {
             ));
             changed = true;
         } else {
-            log(&format!(
+            debug(&format!(
                 "Certificate and key for '{}' still up to date, doing nothing",
                 entry.domain
             ));
@@ -84,7 +84,7 @@ fn select<'a>(certs: &'a [CertEntry], config: &'a Config) -> Vec<&'a CertEntry> 
     }
     for wanted in &config.domains {
         if !certs.iter().any(|c| &c.domain == wanted) {
-            err(&format!(
+            warn(&format!(
                 "Certificates for domain '{}' don't exist. Omitting...",
                 wanted
             ));
@@ -378,7 +378,7 @@ fn restart_containers(config: &Config) {
 
     log("Trying to restart containers");
     for name in &config.containers {
-        log(&format!("Looking up container with name {}", name));
+        debug(&format!("Looking up container with name {}", name));
         match client.restart_container(name) {
             Ok(id) => {
                 log(&format!("Found '{}'. Restarting now...", id));
@@ -404,7 +404,7 @@ fn restart_services(config: &Config) {
 
     log("Trying to restart services");
     for name in &config.services {
-        log(&format!("Looking up service with name {}", name));
+        debug(&format!("Looking up service with name {}", name));
         match client.force_update_service(name) {
             Ok(id) => {
                 log(&format!("Found '{}'. Running force update now...", id));

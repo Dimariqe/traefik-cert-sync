@@ -15,7 +15,7 @@ use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;
-use util::{err, log};
+use util::{debug, err, log};
 
 /// Time to collect further watcher events after the first one, so a burst
 /// of writes from Traefik results in a single re-read. A re-read that slips
@@ -95,7 +95,7 @@ fn parse_commandline(config: &mut Config) {
             };
             match parsed.0 {
                 "containers" => {
-                    log(&format!(
+                    debug(&format!(
                         "Got value of --restart-containers: {}. Splitting values.",
                         v
                     ));
@@ -105,7 +105,7 @@ fn parse_commandline(config: &mut Config) {
                     config.containers = list;
                 }
                 _ => {
-                    log(&format!(
+                    debug(&format!(
                         "Got value of --restart-services: {}. Splitting values.",
                         v
                     ));
@@ -120,6 +120,9 @@ fn parse_commandline(config: &mut Config) {
 }
 
 fn main() {
+    let log_level = config::log_level_from_env()
+        .unwrap_or_else(|e| die(&format!("Invalid configuration: {}", e), 1));
+    util::set_log_level(log_level);
     let mut config =
         Config::from_env().unwrap_or_else(|e| die(&format!("Invalid configuration: {}", e), 1));
     parse_commandline(&mut config);

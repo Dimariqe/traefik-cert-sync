@@ -180,9 +180,7 @@ impl Config {
             None => env_opt("PKCS12_PASSWORD_FILE").and_then(|path| {
                 std::fs::read_to_string(path.trim())
                     .map(|s| s.trim().to_string())
-                    .map_err(|e| {
-                        warn(&format!("cannot read PKCS12_PASSWORD_FILE={}: {}", path, e))
-                    })
+                    .map_err(|e| warn(&format!("cannot read PKCS12_PASSWORD_FILE={}: {}", path, e)))
                     .ok()
             }),
         };
